@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lattice: The Autonomous Design Mesh — Technical Architecture v1</title>
+<style>
+  @page {
+    size: A4;
+    margin: 22mm 20mm 20mm 20mm;
+    @bottom-center { content: counter(page); }
+  }
+
+  * { box-sizing: border-box; }
+
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+  body {
+    font-family: "Inter", "Helvetica Neue", "Segoe UI", Roboto, Arial, sans-serif;
+    font-size: 10.5pt;
+    line-height: 1.62;
+    color: #16181d;
+    margin: 0;
+  }
+
+  /* ---------- Cover ---------- */
+  .cover {
+    page-break-after: always;
+    padding-top: 34mm;
+  }
+  .mark {
+    display: inline-block;
+    font-size: 8pt;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: #5b5f6b;
+    border: 1px solid #d9dbe1;
+    border-radius: 3px;
+    padding: 4px 9px;
+  }
+  .cover h1 {
+    font-size: 34pt;
+    line-height: 1.1;
+    letter-spacing: -0.025em;
+    font-weight: 700;
+    margin: 20mm 0 4mm 0;
+    color: #0b0c0f;
+  }
+  .cover .tagline {
+    font-size: 14pt;
+    font-weight: 400;
+    color: #4d525e;
+    letter-spacing: -0.01em;
+    margin: 0 0 16mm 0;
+  }
+  .rule {
+    height: 3px;
+    width: 64px;
+    background: #d7263d;
+    border-radius: 2px;
+    margin-bottom: 14mm;
+  }
+  .meta-grid {
+    display: grid;
+    grid-template-columns: 34mm 1fr;
+    row-gap: 3.2mm;
+    font-size: 10pt;
+    max-width: 130mm;
+  }
+  .meta-grid dt {
+    font-weight: 600;
+    color: #6b7080;
+    font-size: 8.5pt;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding-top: 1px;
+  }
+  .meta-grid dd { margin: 0; color: #16181d; }
+
+  .cover-foot {
+    margin-top: 24mm;
+    padding-top: 5mm;
+    border-top: 1px solid #e6e8ec;
+    font-size: 8.5pt;
+    color: #85899a;
+  }
+
+  /* ---------- Body ---------- */
+  h2 {
+    font-size: 15pt;
+    letter-spacing: -0.015em;
+    font-weight: 700;
+    color: #0b0c0f;
+    margin: 11mm 0 3mm 0;
+    padding-bottom: 2.5mm;
+    border-bottom: 1px solid #e6e8ec;
+    page-break-after: avoid;
+  }
+  h2:first-of-type { margin-top: 0; }
+  h2 .num { color: #d7263d; margin-right: 8px; font-variant-numeric: tabular-nums; }
+
+  h3 {
+    font-size: 11pt;
+    font-weight: 700;
+    color: #1d2027;
+    margin: 6mm 0 2mm 0;
+    page-break-after: avoid;
+  }
+
+  p { margin: 0 0 3.4mm 0; }
+
+  .lead {
+    font-size: 11pt;
+    color: #33373f;
+    border-left: 3px solid #d7263d;
+    padding-left: 5mm;
+    margin-bottom: 5mm;
+  }
+
+  strong { font-weight: 650; color: #0b0c0f; }
+
+  code {
+    font-family: "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+    font-size: 8.8pt;
+    background: #f4f5f7;
+    border: 1px solid #e6e8ec;
+    border-radius: 3px;
+    padding: 0.5px 4px;
+    color: #b31d31;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 9.5pt;
+    margin: 3mm 0 5mm 0;
+    page-break-inside: avoid;
+  }
+  th {
+    text-align: left;
+    font-size: 8pt;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: #6b7080;
+    font-weight: 700;
+    border-bottom: 1.5px solid #d9dbe1;
+    padding: 0 3mm 2mm 0;
+  }
+  td {
+    padding: 2.4mm 3mm 2.4mm 0;
+    border-bottom: 1px solid #eef0f3;
+    vertical-align: top;
+  }
+  td:first-child { font-weight: 600; color: #0b0c0f; white-space: nowrap; }
+  tr:last-child td { border-bottom: none; }
+
+  .layer {
+    border: 1px solid #e6e8ec;
+    border-left: 3px solid #0b0c0f;
+    border-radius: 0 4px 4px 0;
+    padding: 4mm 5mm 2.5mm 5mm;
+    margin: 0 0 4mm 0;
+    page-break-inside: avoid;
+    background: #fbfbfc;
+  }
+  .layer h3 { margin-top: 0; }
+  .layer .kicker {
+    font-size: 7.5pt;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #d7263d;
+    margin-bottom: 1mm;
+  }
+  .layer p:last-child { margin-bottom: 1.5mm; }
+
+  ol.flow { margin: 0 0 4mm 0; padding-left: 0; list-style: none; counter-reset: step; }
+  ol.flow li {
+    counter-increment: step;
+    position: relative;
+    padding-left: 9mm;
+    margin-bottom: 2.4mm;
+  }
+  ol.flow li::before {
+    content: counter(step);
+    position: absolute;
+    left: 0;
+    top: 0.4mm;
+    width: 5.6mm; height: 5.6mm;
+    background: #0b0c0f;
+    color: #fff;
+    border-radius: 50%;
+    font-size: 7.5pt;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  ul.plain { margin: 0 0 4mm 0; padding-left: 5mm; }
+  ul.plain li { margin-bottom: 1.8mm; }
+
+  .callout {
+    background: #f7f8fa;
+    border: 1px solid #e6e8ec;
+    border-radius: 4px;
+    padding: 4mm 5mm;
+    font-size: 9.5pt;
+    margin: 0 0 5mm 0;
+    page-break-inside: avoid;
+  }
+  .callout p:last-child { margin-bottom: 0; }
+
+  .diagram {
+    font-family: "SF Mono", Menlo, Consolas, monospace;
+    font-size: 7.6pt;
+    line-height: 1.5;
+    background: #0b0c0f;
+    color: #e8eaee;
+    border-radius: 5px;
+    padding: 5mm;
+    margin: 0 0 5mm 0;
+    white-space: pre;
+    page-break-inside: avoid;
+    overflow: hidden;
+  }
+  .diagram .hi { color: #ff6b7f; }
+  .diagram .dim { color: #7f8492; }
+
+  .footer-note {
+    margin-top: 10mm;
+    padding-top: 4mm;
+    border-top: 1px solid #e6e8ec;
+    font-size: 8.5pt;
+    color: #85899a;
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ COVER ============ -->
+<section class="cover">
+  <span class="mark">Technical Architecture &amp; System Design</span>
+  <h1>Lattice</h1>
+  <p class="tagline">The Autonomous Design Mesh for Adobe Express</p>
+  <div class="rule"></div>
+
+  <dl class="meta-grid">
+    <dt>Author</dt><dd>Areeb Abdul Ghani</dd>
+    <dt>Role</dt><dd>Solo Founder &amp; Engineer — 7 years, 3 shipped Adobe Express add-ons</dd>
+    <dt>Contact</dt><dd>areebghani359@gmail.com</dd>
+    <dt>Location</dt><dd>Bengaluru, Karnataka, India</dd>
+    <dt>Document</dt><dd>Lattice_Technical_Architecture_v1</dd>
+    <dt>Date</dt><dd>July 16, 2026</dd>
+    <dt>Stage</dt><dd>Pre-seed · Working prototype · Public beta target September 2026</dd>
+  </dl>
+
+  <p class="cover-foot">Submitted in support of an application to the Adobe Fund for Design. Use case: AI Guidance.</p>
+</section>
+
+<!-- ============ 1 ============ -->
+<h2><span class="num">1</span>Executive Summary</h2>
+
+<p class="lead">Lattice is an Adobe Express add-on that turns a design from a file into a continuously reconciled software artifact — one that keeps itself aligned with live business data, brand rules, and the outside world, without a human editing it.</p>
+
+<p>The system implements a three-layer autonomous architecture. An <strong>MCP Host Layer</strong> exposes the Express canvas to external AI agents as addressable resources and tools. A <strong>Reconciliation Engine</strong> maintains desired-state alignment between a declarative spec and the live document, using the control-loop pattern proven by Kubernetes and GitOps. An <strong>Agent Swarm</strong> monitors external business signals — CRM records, analytics, news feeds — and proposes design mutations that the engine applies under human approval.</p>
+
+<p>This document details the system architecture, data flows, security model, and implementation roadmap.</p>
+
+<!-- ============ 2 ============ -->
+<h2><span class="num">2</span>The Core Engineering Problem</h2>
+
+<p>Current design tools operate on a file-based mental model. The user creates an asset, exports it, and the lifecycle ends. That model breaks down in enterprise environments where designs must stay synchronized with dynamic data sources: CRM opportunity stages, analytics dashboards, brand systems, competitor news.</p>
+
+<p>By the time a sales deck is exported, the prospect has announced new funding, changed their branding, or shifted strategy. The deck is already wrong. The work of fixing it is mechanical and repetitive, and it is repeated by every sales, marketing, and HR team, every week.</p>
+
+<div class="callout">
+  <p><strong>The reframe.</strong> The engineering challenge here is not <em>generation</em> — generative AI has solved that. It is <strong>state management</strong>. How do we treat a design as a continuously reconciled software artifact rather than a static document?</p>
+  <p>Infrastructure engineering solved this exact problem years ago with desired-state reconciliation, auto-healing controllers, and continuous deployment. Lattice ports those principles into the design layer.</p>
+</div>
+
+<!-- ============ 3 ============ -->
+<h2><span class="num">3</span>System Architecture</h2>
+
+<p>The architecture follows an event-driven microservices pattern across three distinct layers.</p>
+
+<div class="diagram"><span class="dim">┌──────────────────── EXTERNAL AI CLIENTS ─────────────────────┐</span>
+<span class="dim">│</span>   Claude Desktop   ·   ChatGPT   ·   Custom agent frameworks  <span class="dim">│</span>
+<span class="dim">└───────────────────────────────┬──────────────────────────────┘</span>
+                       stdio / HTTP+SSE
+<span class="dim">┌───────────────────────────────▼──────────────────────────────┐</span>
+<span class="hi">│  LAYER 1 — MCP HOST BRIDGE            (Adobe Express runtime) │</span>
+<span class="dim">│</span>  readNodeTree · updateTextLayer · swapImageAsset             <span class="dim">│</span>
+<span class="dim">│</span>  applyColorPalette          <span class="dim">— capability-scoped by user</span>       <span class="dim">│</span>
+<span class="dim">└───────────────────────────────┬──────────────────────────────┘</span>
+<span class="dim">┌───────────────────────────────▼──────────────────────────────┐</span>
+<span class="hi">│  LAYER 2 — RECONCILIATION ENGINE            (5s control loop) │</span>
+<span class="dim">│</span>   spec.json  ──►  diff(desired, actual)  ──►  surgical patch  <span class="dim">│</span>
+<span class="dim">│</span>       ▲                                            <span class="dim">│</span>          <span class="dim">│</span>
+<span class="dim">│</span>       <span class="dim">└──────────── drift detected ◄───────────────┘</span>          <span class="dim">│</span>
+<span class="dim">└───────────────────────────────▲──────────────────────────────┘</span>
+<span class="dim">┌───────────────────────────────┴──────────────────────────────┐</span>
+<span class="hi">│  LAYER 3 — AGENT SWARM                    (shared event bus)  │</span>
+<span class="dim">│</span>  Scout → Strategist → Visualist → Compliance → Deploy         <span class="dim">│</span>
+<span class="dim">└──────────────────────────────────────────────────────────────┘</span>
+  Data plane: Salesforce · HubSpot · Airtable · Sheets · GA · RSS</div>
+
+<div class="layer">
+  <p class="kicker">Layer One</p>
+  <h3>The MCP Host Bridge</h3>
+  <p>The Model Context Protocol (MCP) is the emerging open standard for AI agent interoperability. Lattice implements an MCP server inside the Adobe Express add-on runtime, exposing the document object model as a set of addressable resources and tools.</p>
+  <p>External AI clients — Claude Desktop, ChatGPT, or custom agent frameworks — connect via stdio or HTTP/SSE and perform operations including <code>readNodeTree</code>, <code>updateTextLayer</code>, <code>swapImageAsset</code>, and <code>applyColorPalette</code>. A sales manager can ask their assistant to prepare a pitch deck for a named account, and the agent will open the Express project, read the current design state, modify text layers against that account's latest earnings report, and save — without the user touching Express.</p>
+  <p>To the author's knowledge this is the first implementation of an end-user MCP host inside a consumer design application.</p>
+</div>
+
+<div class="layer">
+  <p class="kicker">Layer Two</p>
+  <h3>The Reconciliation Engine</h3>
+  <p>Inspired by Kubernetes controllers, the reconciliation engine maintains a declarative specification for each design. The spec — a JSON document the user authors in plain English through the panel — defines the desired state: bound data sources, brand constraints, variant logic, and compliance rules.</p>
+  <p>A control loop running inside the add-on compares the spec against the actual DOM state every five seconds. When drift is detected, the engine calculates a minimal diff and applies surgical updates to restore alignment — preserving the user's creative intent rather than regenerating the document. This is what keeps brand compliance and data freshness true without manual intervention.</p>
+</div>
+
+<div class="layer">
+  <p class="kicker">Layer Three</p>
+  <h3>The Agent Swarm</h3>
+  <p>The swarm consists of lightweight specialized agents communicating over a shared message bus. Separation of concerns is deliberate: each agent has one job, one failure mode, and one place to audit.</p>
+  <table>
+    <thead><tr><th>Agent</th><th>Responsibility</th></tr></thead>
+    <tbody>
+      <tr><td>Scout</td><td>Monitors external APIs — Salesforce REST, HubSpot CRM, Google Analytics, and public news feeds via RSS and web scraping.</td></tr>
+      <tr><td>Strategist</td><td>LLM-powered with retrieval-augmented generation. Analyzes Scout findings and decides whether a design mutation is warranted.</td></tr>
+      <tr><td>Visualist</td><td>Calls Adobe Firefly APIs to generate new imagery when existing assets no longer match the context.</td></tr>
+      <tr><td>Compliance</td><td>Validates every proposed mutation against WCAG 2.1 AA and brand guidelines <em>before</em> application.</td></tr>
+      <tr><td>Deploy</td><td>Pushes approved variants to connected channels — Slack, email marketing platforms, social schedulers.</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- ============ 4 ============ -->
+<h2><span class="num">4</span>Data Flow</h2>
+
+<p>A typical campaign lifecycle proceeds as follows.</p>
+
+<ol class="flow">
+  <li>The <strong>Scout Agent</strong> detects that a competitor has lowered prices via a news API trigger, and publishes an event to the message bus.</li>
+  <li>The <strong>Strategist Agent</strong> retrieves the user's campaign spec, queries a vector database of the competitor's past messaging, and drafts a counter-positioning headline.</li>
+  <li>The <strong>Visualist Agent</strong> generates a new hero image via Firefly to match the updated tone.</li>
+  <li>The <strong>Compliance Agent</strong> checks contrast ratios and font licensing.</li>
+  <li>The <strong>Reconciliation Engine</strong> applies the approved changes to the Express canvas.</li>
+  <li>The <strong>Deploy Agent</strong> exports the variant and posts it to the user's HubSpot marketing email queue.</li>
+</ol>
+
+<p>Throughout, the user sees a live diff view in the side panel — a before-and-after of what changed and why, in the spirit of a Git review. One click approves. A rejection is a training signal, and the system learns the preference.</p>
+
+<!-- ============ 5 ============ -->
+<h2><span class="num">5</span>Security and Enterprise Compliance</h2>
+
+<table>
+  <thead><tr><th>Control</th><th>Implementation</th></tr></thead>
+  <tbody>
+    <tr><td>Data residency</td><td>All processing occurs in ephemeral containers. No persistent storage of client CRM data.</td></tr>
+    <tr><td>Third-party auth</td><td>OAuth 2.0 with PKCE for every integration. No long-lived secrets in the add-on runtime.</td></tr>
+    <tr><td>Agent authority</td><td>The MCP server implements capability-based access control: external AI agents reach only the resources the user has explicitly granted.</td></tr>
+    <tr><td>Human gate</td><td>Every mutation surfaces as a reviewable diff. Autonomy is opt-in per rule, never assumed.</td></tr>
+    <tr><td>Accessibility</td><td>Compliance Agent enforces WCAG 2.1 AA on all generated variants pre-application.</td></tr>
+    <tr><td>Certification</td><td>SOC 2 Type II targeted for Q4 2026.</td></tr>
+  </tbody>
+</table>
+
+<!-- ============ 6 ============ -->
+<h2><span class="num">6</span>Implementation Roadmap</h2>
+
+<table>
+  <thead><tr><th>Phase</th><th>Scope</th></tr></thead>
+  <tbody>
+    <tr><td>Phase One<br><span style="font-weight:400;color:#85899a;font-size:8.5pt;">Month One</span></td><td>MCP Host Bridge implementation. Basic reconciliation engine with two data source connectors (Salesforce, Google Sheets). Diff view UI.</td></tr>
+    <tr><td>Phase Two<br><span style="font-weight:400;color:#85899a;font-size:8.5pt;">Month Two</span></td><td>Agent Swarm MVP with Scout and Strategist agents. Firefly integration for Visualist. Public beta release.</td></tr>
+    <tr><td>Phase Three<br><span style="font-weight:400;color:#85899a;font-size:8.5pt;">Post-grant</span></td><td>Full Compliance Agent, Deploy Agent, and enterprise audit logging.</td></tr>
+  </tbody>
+</table>
+
+<div class="callout">
+  <p><strong>Current status.</strong> A working proof of concept connects an Express canvas to a Salesforce sandbox and auto-updates text layers when opportunity stages change. The grant funds turning that into the full autonomous mesh.</p>
+</div>
+
+<!-- ============ 7 ============ -->
+<h2><span class="num">7</span>Business Impact</h2>
+
+<p>This architecture directly supports Adobe's Content Supply Chain strategy by automating the variant generation and compliance phases that currently consume manual designer hours.</p>
+
+<p>Every design mutation triggered by the Agent Swarm represents a potential <strong>Firefly credit consumption event</strong>, creating a direct revenue correlation between Lattice adoption and Adobe's generative AI business line. Beyond consumption, the strategic effect is <strong>enterprise stickiness</strong>: once a company's sales workflows, brand compliance rules, and campaign data live inside Lattice on Express, migrating to Canva or Figma means abandoning the mesh that keeps their designs correct.</p>
+
+<p>It also opens a market Express has been reaching for. Sales, HR, and marketing operations teams have historically avoided creative tools because they need speed and data integration more than artistic freedom. Lattice gives them both — and makes Express relevant to the millions of business users who live in PowerPoint and Google Slides today but want collateral that looks better and stays current without a designer on call for every minor update.</p>
+
+<h3>Business model</h3>
+<table>
+  <thead><tr><th>Tier</th><th>Includes</th></tr></thead>
+  <tbody>
+    <tr><td>Free</td><td>Two data sources (e.g. Google Sheets, a public API), basic reconciliation on one master design. Drives adoption among freelancers and small agencies — and still consumes Firefly credits.</td></tr>
+    <tr><td>Pro<br><span style="font-weight:400;color:#85899a;font-size:8.5pt;">$25–45 / user / mo</span></td><td>Unlimited data sources, CRM integrations (Salesforce, HubSpot), full multi-agent swarm, MCP host mode for external AI assistants.</td></tr>
+    <tr><td>Enterprise</td><td>Team collaboration, audit logs, custom agent training on company brand voice.</td></tr>
+  </tbody>
+</table>
+<p>The ROI math sells itself: if Lattice saves a sales rep two hours a week on deck customization at a $50/hour loaded cost, the tool pays for itself in the first week.</p>
+
+<!-- ============ 8 ============ -->
+<h2><span class="num">8</span>Why This Is Hard to Copy</h2>
+
+<p>Batch tools like Canva's bulk create generate many static versions from a CSV — a one-time operation. If the data changes tomorrow, you rerun the batch. Lattice is live: it maintains a persistent connection to your data sources and heals the design when reality changes. It is the difference between taking a photograph and looking through a window.</p>
+
+<p>Generative tools like Firefly's web app or Midjourney are extraordinary at making assets from scratch, but they are generative, not contextual. They do not know your prospect changed CEOs this morning or that your Q3 target shifted. Lattice's swarm is context-aware by construction.</p>
+
+<p>The moat is the intersection. Building a reconciliation engine that traverses the Express document tree, compares it against a declarative spec, and applies surgical updates without breaking creative intent requires deep knowledge of <em>both</em> the Express SDK internals and distributed systems architecture. A frontend developer would not reach for reconciliation patterns; a DevOps engineer would not know how to manipulate the Express node tree safely. This author has shipped three Express add-ons and spent years running Kubernetes clusters and building workflow engines for a no-code platform. That combination is the reason this is buildable now.</p>
+
+<p class="footer-note">Lattice — The Autonomous Design Mesh · Areeb Abdul Ghani · areebghani359@gmail.com · Bengaluru, India · July 16, 2026</p>
+
+</body>
+</html>

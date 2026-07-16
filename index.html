@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lattice — The Autonomous Design Mesh for Adobe Express</title>
+<meta name="description" content="Lattice turns every Adobe Express design into a continuously reconciled software artifact. MCP Host + Reconciliation Engine + Agent Swarm.">
+<meta property="og:title" content="Lattice — The Autonomous Design Mesh">
+<meta property="og:description" content="Static design is dead weight. Lattice keeps your Adobe Express designs aligned with live business data — automatically.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%230b0c0f'/><g stroke='%23ff4d63' stroke-width='7' stroke-linecap='round'><path d='M28 28h44M28 50h44M28 72h44M28 28v44M50 28v44M72 28v44'/></g></svg>">
+<style>
+  :root {
+    --bg: #08090c;
+    --panel: #101218;
+    --line: #1e212b;
+    --line-soft: #171a22;
+    --text: #e9ebf0;
+    --muted: #8b90a0;
+    --dim: #5d6273;
+    --accent: #ff4d63;
+    --mono: "SF Mono", "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+    --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    overflow-x: hidden;
+  }
+
+  /* subtle lattice grid backdrop */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(var(--line-soft) 1px, transparent 1px),
+      linear-gradient(90deg, var(--line-soft) 1px, transparent 1px);
+    background-size: 56px 56px;
+    mask-image: radial-gradient(ellipse 90% 60% at 50% 0%, #000 20%, transparent 78%);
+    -webkit-mask-image: radial-gradient(ellipse 90% 60% at 50% 0%, #000 20%, transparent 78%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .wrap {
+    position: relative;
+    z-index: 1;
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 0 28px;
+  }
+
+  a { color: inherit; }
+
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 6px 13px;
+    background: rgba(255,255,255,0.015);
+  }
+  .dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 0 0 rgba(255,77,99,0.6);
+    animation: pulse 2.4s ease-out infinite;
+  }
+  @keyframes pulse {
+    0%   { box-shadow: 0 0 0 0 rgba(255,77,99,0.55); }
+    70%  { box-shadow: 0 0 0 7px rgba(255,77,99,0); }
+    100% { box-shadow: 0 0 0 0 rgba(255,77,99,0); }
+  }
+
+  /* ---------- Hero ---------- */
+  header { padding: 120px 0 84px; }
+
+  h1 {
+    font-size: clamp(52px, 11vw, 92px);
+    line-height: 0.98;
+    letter-spacing: -0.045em;
+    font-weight: 700;
+    margin: 30px 0 18px;
+  }
+  h1 .glyph {
+    display: inline-block;
+    color: var(--accent);
+  }
+
+  .tagline {
+    font-size: clamp(19px, 3.6vw, 25px);
+    line-height: 1.42;
+    color: var(--muted);
+    letter-spacing: -0.018em;
+    font-weight: 400;
+    max-width: 30ch;
+  }
+  .tagline b { color: var(--text); font-weight: 600; }
+
+  .hero-sub {
+    margin-top: 26px;
+    max-width: 58ch;
+    color: var(--dim);
+    font-size: 15.5px;
+  }
+
+  .cta-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 38px;
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 14.5px;
+    font-weight: 550;
+    text-decoration: none;
+    padding: 11px 19px;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    color: var(--text);
+    background: var(--panel);
+    transition: border-color .18s ease, background .18s ease, transform .18s ease;
+  }
+  .btn:hover { border-color: #333846; background: #161923; transform: translateY(-1px); }
+  .btn.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #14060a;
+    font-weight: 650;
+  }
+  .btn.primary:hover { background: #ff6379; border-color: #ff6379; }
+  .btn .arw { color: currentColor; opacity: .65; }
+
+  /* ---------- Sections ---------- */
+  section { padding: 62px 0; border-top: 1px solid var(--line-soft); }
+
+  .sec-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 16px;
+  }
+
+  h2 {
+    font-size: clamp(27px, 5vw, 34px);
+    letter-spacing: -0.03em;
+    line-height: 1.18;
+    font-weight: 650;
+    margin-bottom: 18px;
+  }
+
+  p.body { color: var(--muted); max-width: 66ch; margin-bottom: 15px; font-size: 16px; }
+  p.body b, p.body strong { color: var(--text); font-weight: 600; }
+
+  .quiet { color: var(--dim); }
+
+  /* problem: before/after */
+  .split {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-top: 30px;
+  }
+  .card {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 22px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.022), rgba(255,255,255,0));
+  }
+  .card .k {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+    color: var(--dim);
+    margin-bottom: 10px;
+  }
+  .card.now { border-color: #2a1d21; }
+  .card.now .k { color: #a3616e; }
+  .card.next { border-color: #2e2027; box-shadow: inset 0 0 0 1px rgba(255,77,99,0.06); }
+  .card.next .k { color: var(--accent); }
+  .card h3 { font-size: 17px; font-weight: 600; letter-spacing: -0.015em; margin-bottom: 7px; }
+  .card p { font-size: 14.2px; color: var(--muted); line-height: 1.6; }
+
+  /* architecture layers */
+  .layers { margin-top: 30px; display: flex; flex-direction: column; gap: 12px; }
+  .layer {
+    display: grid;
+    grid-template-columns: 46px 1fr;
+    gap: 18px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 22px;
+    background: var(--panel);
+    transition: border-color .18s ease, transform .18s ease;
+  }
+  .layer:hover { border-color: #333846; transform: translateY(-1px); }
+  .layer .n {
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--accent);
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    height: 34px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255,77,99,0.05);
+  }
+  .layer h3 {
+    font-size: 17.5px;
+    font-weight: 620;
+    letter-spacing: -0.018em;
+    margin-bottom: 6px;
+  }
+  .layer p { font-size: 14.6px; color: var(--muted); line-height: 1.62; margin-bottom: 10px; }
+  .layer p:last-child { margin-bottom: 0; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--dim);
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    padding: 3px 8px;
+    background: rgba(255,255,255,0.02);
+  }
+
+  /* status */
+  .status-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(158px, 1fr));
+    gap: 12px;
+    margin-top: 28px;
+  }
+  .stat {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 18px;
+    background: var(--panel);
+  }
+  .stat .v {
+    font-size: 21px;
+    font-weight: 650;
+    letter-spacing: -0.025em;
+    margin-bottom: 3px;
+  }
+  .stat .l {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+    color: var(--dim);
+  }
+  .stat .v .accent { color: var(--accent); }
+
+  /* footer */
+  footer {
+    border-top: 1px solid var(--line-soft);
+    padding: 54px 0 64px;
+  }
+  .foot-mail {
+    font-size: clamp(21px, 4.4vw, 30px);
+    font-weight: 600;
+    letter-spacing: -0.028em;
+    text-decoration: none;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 3px;
+    transition: color .18s ease, border-color .18s ease;
+    word-break: break-word;
+  }
+  .foot-mail:hover { color: var(--accent); border-color: var(--accent); }
+  .foot-meta {
+    margin-top: 26px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 18px;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--dim);
+    letter-spacing: 0.03em;
+  }
+  .foot-meta a { text-decoration: none; border-bottom: 1px solid var(--line); }
+  .foot-meta a:hover { color: var(--text); }
+
+  @media (max-width: 640px) {
+    header { padding: 78px 0 60px; }
+    section { padding: 50px 0; }
+    .split { grid-template-columns: 1fr; }
+    .layer { grid-template-columns: 1fr; gap: 12px; }
+    .layer .n { width: 34px; }
+    .cta-row .btn { flex: 1 1 auto; justify-content: center; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <header>
+    <span class="tag"><span class="dot"></span>Pre-seed · Prototype running</span>
+    <h1>Lattice<span class="glyph">.</span></h1>
+    <p class="tagline">The <b>Autonomous Design Mesh</b> for Adobe&nbsp;Express.</p>
+    <p class="hero-sub">Your designs stop being files. They become continuously reconciled software artifacts — self-healing against your CRM, your brand system, and the world outside your window.</p>
+
+    <div class="cta-row">
+      <a class="btn primary" href="Lattice_Technical_Architecture_v1.pdf">Read the whitepaper <span class="arw">↗</span></a>
+      <a class="btn" href="#architecture">Architecture</a>
+      <a class="btn" href="mailto:areebghani359@gmail.com">Get in touch</a>
+    </div>
+  </header>
+
+  <section id="problem">
+    <p class="sec-label">01 — The Problem</p>
+    <h2>Static design is dead weight.</h2>
+    <p class="body">Most design tools treat a creative file like a dead object. You open it, you edit it, you export it, and it sits there getting stale. Modern business moves faster than that.</p>
+    <p class="body">By the time a sales deck is exported, the prospect has announced new funding, rebranded, or changed strategy. The deck is already wrong. So a human goes back in and fixes it — mechanically, repetitively, every week, across every sales, marketing, and HR team on earth.</p>
+    <p class="body quiet">Infrastructure solved this years ago. Desired-state reconciliation. Auto-healing controllers. Continuous deployment. Software keeps itself correct — but creative files still need a babysitter. <b>That gap is Lattice.</b></p>
+
+    <div class="split">
+      <div class="card now">
+        <p class="k">Today</p>
+        <h3>Export and pray</h3>
+        <p>A photograph. Accurate for exactly one moment, then quietly wrong forever. Bulk-create tools just take fifty photographs at once.</p>
+      </div>
+      <div class="card next">
+        <p class="k">With Lattice</p>
+        <h3>Declare and reconcile</h3>
+        <p>A window. The design holds a live connection to reality and heals itself when reality moves. You review the diff, not the whole file.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="architecture">
+    <p class="sec-label">02 — The Architecture</p>
+    <h2>Three layers. One control loop.</h2>
+    <p class="body">Lattice ports DevOps primitives into the design layer: every Express project becomes a living artifact that knows how to keep itself correct.</p>
+
+    <div class="layers">
+      <div class="layer">
+        <div class="n">01</div>
+        <div>
+          <h3>MCP Host Bridge</h3>
+          <p>An MCP server running inside the Express add-on runtime, exposing the document tree as addressable resources and tools. Claude Desktop, ChatGPT, or any agent framework can connect over stdio or HTTP/SSE and edit your design through structured tool calls — the first end-user MCP host inside a consumer design app.</p>
+          <div class="chips">
+            <span class="chip">readNodeTree</span>
+            <span class="chip">updateTextLayer</span>
+            <span class="chip">swapImageAsset</span>
+            <span class="chip">applyColorPalette</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="layer">
+        <div class="n">02</div>
+        <div>
+          <h3>Reconciliation Engine</h3>
+          <p>A declarative spec per design — data bindings, brand constraints, variant logic, compliance rules — written in plain English. A control loop diffs desired state against the live DOM every five seconds and applies surgical patches when it drifts. Kubernetes controllers, pointed at a canvas.</p>
+          <div class="chips">
+            <span class="chip">spec.json</span>
+            <span class="chip">5s control loop</span>
+            <span class="chip">minimal diff</span>
+            <span class="chip">git-style review</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="layer">
+        <div class="n">03</div>
+        <div>
+          <h3>Agent Swarm</h3>
+          <p>Specialized agents on a shared message bus. <b>Scout</b> watches Salesforce, HubSpot, Analytics, and news feeds. <b>Strategist</b> decides whether a mutation is warranted. <b>Visualist</b> calls Firefly for new imagery. <b>Compliance</b> gates everything on WCAG 2.1 AA and brand rules. <b>Deploy</b> ships the approved variant.</p>
+          <div class="chips">
+            <span class="chip">Scout</span>
+            <span class="chip">Strategist</span>
+            <span class="chip">Visualist</span>
+            <span class="chip">Compliance</span>
+            <span class="chip">Deploy</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="status">
+    <p class="sec-label">03 — The Status</p>
+    <h2>Prototype phase. Seeking funding for public beta.</h2>
+    <p class="body">A working proof of concept already connects an Express canvas to a Salesforce sandbox and auto-updates text layers as opportunity stages change. Built solo in Bengaluru, on the back of three shipped Express add-ons and years of running Kubernetes clusters and workflow engines for a no-code platform.</p>
+    <p class="body quiet">The grant funds turning that proof of concept into the full autonomous mesh.</p>
+
+    <div class="status-grid">
+      <div class="stat"><p class="v">Pre-seed</p><p class="l">Stage</p></div>
+      <div class="stat"><p class="v"><span class="accent">Sept 2026</span></p><p class="l">Public beta</p></div>
+      <div class="stat"><p class="v">3 shipped</p><p class="l">Express add-ons</p></div>
+      <div class="stat"><p class="v">Bengaluru</p><p class="l">Built solo in</p></div>
+    </div>
+  </section>
+
+  <footer>
+    <p class="sec-label">Contact</p>
+    <a class="foot-mail" href="mailto:areebghani359@gmail.com">areebghani359@gmail.com</a>
+    <div class="foot-meta">
+      <span>Areeb Abdul Ghani</span>
+      <span>Bengaluru, India</span>
+      <a href="Lattice_Technical_Architecture_v1.pdf">Technical Architecture v1 (PDF)</a>
+      <span>© 2026 Lattice</span>
+    </div>
+  </footer>
+
+</div>
+
+</body>
+</html>
